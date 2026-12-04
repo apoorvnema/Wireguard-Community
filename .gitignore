@@ -1,3 +1,6 @@
 .env
+.env.tmp
 wireguard-data/
+gui-data/
 *.conf
+__pycache__/

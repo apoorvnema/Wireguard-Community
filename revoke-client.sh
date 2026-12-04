@@ -4,8 +4,15 @@
 
 CONTAINER_NAME="wireguard"
 
+# Usage: ./revoke-client.sh [-y] CLIENT_NAME   (-y skips the confirmation prompt)
+ASSUME_YES=0
+if [ "$1" = "-y" ] || [ "$1" = "--yes" ]; then
+    ASSUME_YES=1
+    shift
+fi
+
 if [ -z "$1" ]; then
-    echo "Usage: ./revoke-client.sh CLIENT_NAME"
+    echo "Usage: ./revoke-client.sh [-y] CLIENT_NAME"
     echo "Example: ./revoke-client.sh john-laptop"
     exit 1
 fi
@@ -30,11 +37,13 @@ fi
 echo "Revoking client: $CLIENT_NAME"
 
 # Warn the user
-read -p "Are you sure you want to revoke $CLIENT_NAME? (y/n) " -n 1 -r
-echo
-if [[ ! $REPLY =~ ^[Yy]$ ]]; then
-    echo "Revocation cancelled."
-    exit 1
+if [ "$ASSUME_YES" -ne 1 ]; then
+    read -p "Are you sure you want to revoke $CLIENT_NAME? (y/n) " -n 1 -r
+    echo
+    if [[ ! $REPLY =~ ^[Yy]$ ]]; then
+        echo "Revocation cancelled."
+        exit 1
+    fi
 fi
 
 # Remove the peer from wg0.conf, apply it live (disconnects the client immediately)
