@@ -31,7 +31,7 @@ It uses the [linuxserver/wireguard](https://github.com/linuxserver/docker-wiregu
 
 2. Make the scripts executable:
    ```bash
-   chmod +x setup-wireguard.sh create-client.sh revoke-client.sh list-clients.sh show-client.sh
+   chmod +x *.sh
    ```
 
 3. Run the setup script:
@@ -89,18 +89,19 @@ All management changes are applied to the running server immediately; no restart
   ```bash
   ./revoke-client.sh client-name
   ```
-  Revocations are logged in `wireguard-data/clients/revoked.log`.
+  Revocations are logged in `wireguard-data/clients/revoked.log`. Use `-y` to skip the confirmation prompt.
 
 - To list all clients with their status (ACTIVE/OFFLINE), VPN IP, last handshake, data transferred and real IP:
   ```bash
   ./list-clients.sh
   ```
-  WireGuard has no login sessions, so a client is shown as ACTIVE when it has completed a handshake in the last 3 minutes.
+  WireGuard has no login sessions, so a client is shown as ACTIVE when it has completed a handshake in the last 3 minutes. Add `--json` for machine-readable output.
 
 - To export an existing client's `.conf` file and QR code again:
   ```bash
   ./show-client.sh client-name
   ```
+  Add `--stdout` to print the configuration instead of writing a file.
 
 - Each client gets its own keys, VPN IP and `.conf` file
 - Keep these files secure as they contain the keys needed to connect to your VPN
@@ -112,9 +113,13 @@ All management changes are applied to the running server immediately; no restart
 ├── README.md
 ├── .env                       # PUID/PGID/port, written by setup-wireguard.sh
 ├── create-client.sh
+├── docker-compose.gui.yaml
 ├── docker-compose.yaml
+├── gui/                       # web GUI (optional)
+├── gui-data/                  # GUI password hash and HTTPS certificate (created by setup-gui.sh)
 ├── list-clients.sh
 ├── revoke-client.sh
+├── setup-gui.sh
 ├── setup-wireguard.sh
 ├── show-client.sh
 └── wireguard-data/
@@ -131,6 +136,50 @@ All management changes are applied to the running server immediately; no restart
 ```
 
 To change the endpoint or DNS for future clients, edit `wireguard-data/server/server.env`.
+
+## Web GUI (optional)
+
+Manage clients from your browser instead of (or as well as) the command line. The GUI runs the very same scripts, so both always show the same clients: a client created in the GUI appears in `./list-clients.sh`, and one revoked from the CLI disappears from the GUI.
+
+What it does:
+- Sign in with an admin password
+- Client list with Active/Offline status, VPN IP, last handshake, data transferred and real IP (refreshes every 10 seconds), plus search
+- Add a client, then scan its QR code with a phone or download its `.conf` file
+- Show the QR code or download the `.conf` file of any existing client
+- Revoke a client (disconnects it immediately)
+- Works on phones, light and dark mode
+
+### Set up the GUI
+
+Run this after `./setup-wireguard.sh`:
+```bash
+./setup-gui.sh
+```
+- Choose **Private** (recommended): the GUI only listens on the server itself, and you reach it through an SSH tunnel:
+  ```bash
+  ssh -L 8443:localhost:8443 user@your-server-ip
+  ```
+  then open https://localhost:8443
+- Or choose **Public**: open https://your-server-ip:8443, and allow TCP 8443 in your firewall / security group **only from your own IP address**
+- Pick an admin password when asked
+
+The GUI uses a self-signed HTTPS certificate, so your browser warns about it the first time. To use your own certificate, replace `gui-data/tls.crt` and `gui-data/tls.key`, then restart the GUI.
+
+### Manage the GUI
+
+```bash
+./setup-gui.sh --password                                              # change the admin password
+./setup-gui.sh                                                         # change access mode/port, or rebuild after git pull
+docker compose -p wireguard-gui -f docker-compose.gui.yaml logs -f     # GUI logs
+docker compose -p wireguard-gui -f docker-compose.gui.yaml down        # stop the GUI (the VPN keeps running)
+```
+Set `GUI_PORT=9443 ./setup-gui.sh` to use another port.
+
+### GUI security
+
+- The GUI container controls Docker on the server (it needs this to run the scripts), which is equivalent to root access. Anyone who can sign in can create and revoke VPN clients, so use a strong password and prefer Private mode.
+- After 5 wrong passwords from the same address, sign-in is blocked for 5 minutes.
+- Sessions expire after 12 hours.
 
 ## Useful Commands
 
