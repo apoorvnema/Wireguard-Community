@@ -157,10 +157,10 @@ Run this after `./setup-wireguard.sh`:
 ```
 - Choose **Private** (recommended): the GUI only listens on the server itself, and you reach it through an SSH tunnel:
   ```bash
-  ssh -L 8443:localhost:8443 user@your-server-ip
+  ssh -L 8444:localhost:8444 user@your-server-ip
   ```
-  then open https://localhost:8443
-- Or choose **Public**: open https://your-server-ip:8443, and allow TCP 8443 in your firewall / security group **only from your own IP address**
+  then open **https**://localhost:8444 (with `https`: plain `http` gives an empty page)
+- Or choose **Public**: open https://your-server-ip:8444, and allow TCP 8444 in your firewall / security group **only from your own IP address**
 - Pick an admin password when asked
 
 The GUI uses a self-signed HTTPS certificate, so your browser warns about it the first time. To use your own certificate, replace `gui-data/tls.crt` and `gui-data/tls.key`, then restart the GUI.
@@ -173,7 +173,7 @@ The GUI uses a self-signed HTTPS certificate, so your browser warns about it the
 docker compose -p wireguard-gui -f docker-compose.gui.yaml logs -f     # GUI logs
 docker compose -p wireguard-gui -f docker-compose.gui.yaml down        # stop the GUI (the VPN keeps running)
 ```
-Set `GUI_PORT=9443 ./setup-gui.sh` to use another port.
+The GUI uses port 8444 (the OpenVPN-Community GUI uses 8443, so both can run on one server). To use another port, run `GUI_PORT=9444 ./setup-gui.sh` once; the port is saved in `.env` and kept on later runs.
 
 ### GUI security
 
