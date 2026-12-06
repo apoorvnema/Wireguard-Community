@@ -18,7 +18,7 @@ services:
       - ${HOST_DIR}:${HOST_DIR}
       - ./gui-data:/data
     ports:
-      - "${GUI_BIND:-127.0.0.1}:${GUI_PORT:-8443}:8443"
+      - "${GUI_BIND:-127.0.0.1}:${GUI_PORT:-8444}:8443"
     logging:
       driver: "json-file"
       options:
